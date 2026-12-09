@@ -1,0 +1,5 @@
+interface:
+  display_name: "Reframe"
+  short_description: "Pstack workflow: reframe"
+policy:
+  allow_implicit_invocation: false

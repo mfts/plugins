@@ -29,13 +29,13 @@ $swarm Check independent parts of this migration in parallel.
 $babysit Check this PR and report outstanding work.
 ```
 
-The port contains every upstream skill and playbook, plus `create-skill` and `babysit` compatibility entrypoints. New upstream workflows include `swarm`, `no-comments`, `technical-writing`, `bro`, stack shipping, and program orchestration. See the [guide](docs/guide/README.md) and [platform guidance](PLATFORM.md).
+The port contains every upstream skill and playbook, plus `create-skill` and `babysit` compatibility entrypoints. Recent upstream workflows include `statechart`, `sharpen`, `reframe`, `no-prose`, `ketchup`, `ketchup-video`, `in-your-own-words`, and the formal verification pair `create-formal-verification-skill` and `maintain-formal-verification-skill`. See the [guide](docs/guide/README.md) and [platform guidance](PLATFORM.md).
 
 Codex loads skills through `.codex-plugin/plugin.json`. The files in `agents/` are role prompts passed to available subagents, not native agent registrations. Explicit-only upstream skills retain that policy through `agents/openai.yaml`.
 
 ## Dependencies and limits
 
-Bun is needed for orchestration and PR monitoring helpers; GitHub operations also need authenticated `gh`. Scripts install their pinned dependencies on first use. `gt`, Origin, browser-control tools, and MCP connectors are optional capabilities checked at runtime.
+Bun is needed for the PR monitoring helpers; GitHub operations also need authenticated `gh`. Scripts install their pinned dependencies on first use. `statechart` needs Node 22.18 or later (or Bun or Deno), plus TLC and Java for TLA+ or Lean `v4.34.1` for Lean 4, which it installs with `mise` on first use; see [platform guidance](PLATFORM.md) for overrides. `gt`, Origin, browser-control tools, and MCP connectors are optional capabilities checked at runtime.
 
 Cursor cloud VMs, Grok Bot routines, and Cursor automation APIs are not included. Local worktrees and available Codex subagent tools support the portable workflows. Scheduling requires the host automation tool; webhook UI work requires a real provider. [Benny](automations/benny/README.md) is an optional template pack, not an enabled integration. Installation alone creates no automations or external messages.
 
