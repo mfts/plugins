@@ -188,6 +188,9 @@ def generate(source, platform, commit):
         # Each port writes its own host manifest, and PLATFORM.md replaces upstream's Claude Code adapter.
         if rel.as_posix() == 'plugin.json' or rel.parts[:2] == ('docs', 'harness'):
             continue
+        # A skill's scripts/test/ holds upstream's test suite and recorded fixtures (statechart's is ~3 MB). Installed skills never run it.
+        if rel.parts[0] == 'skills' and rel.parts[2:4] == ('scripts', 'test'):
+            continue
         files[rel] = (path.read_bytes(), path.stat().st_mode & 0o777)
     for overlay in (OVERLAYS / 'common', OVERLAYS / platform):
         for path in overlay.rglob('*'):

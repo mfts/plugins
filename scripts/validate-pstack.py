@@ -73,6 +73,7 @@ for root in PORTS:
         require(header and not re.search(r'^(model|is_background):', header[1], re.M), f'{path}: Cursor-only agent frontmatter')
     # Each port has its own manifest and PLATFORM.md; upstream's Agent Plugins manifest and Claude adapter must not leak in.
     require(not (root / 'plugin.json').exists() and not any((root / 'docs/harness').rglob('*')), f'{label}: upstream-only manifest or adapter copied')
+    require(not any(p.is_file() for p in (root / 'skills').glob('*/scripts/test/**/*')), f'{label}: upstream skill test suite copied')
     for path in (root / 'skills').rglob('*.sh'):
         require(path.stat().st_mode & 0o111, f'{path}: shell helper is not executable')
 

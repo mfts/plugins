@@ -67,10 +67,10 @@ bun test watch-pr
 bun run typecheck
 ```
 
-The statechart compiler's tests need Node 22.18 or later, plus TLC and Lean through `mise`:
+The ports leave out each skill's `scripts/test/` suite and fixtures. Run statechart's tests from the upstream checkout instead; they need Node 22.18 or later, plus TLC and Lean through `mise`:
 
 ```bash
-cd plugins/pstack/skills/statechart/scripts
+cd /tmp/cursor-plugins/pstack/skills/statechart/scripts
 npm install --no-save fast-check@4.5.3
 npm test
 ```
