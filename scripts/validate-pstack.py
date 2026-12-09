@@ -57,9 +57,22 @@ for root in PORTS:
         if 'skills' in path.relative_to(root).parts and path.name != 'PLATFORM.md':
             require('~/.cursor/' not in text, f'{path}: unported Cursor user path')
             require('.cursor/skills/' not in text, f'{path}: unported project skill path')
-            require(not re.search(r'(claude-fable-5|claude-opus-5-5|claude-opus-5-thinking|grok-4\.[67]|gpt-5\.6-sol-max|pstack-models\.mdc|environment: \"cloud\")', text), f'{path}: unported model ID')
+            # Any Cursor model slug shape, not just today's defaults, so a new upstream slug fails the next sync.
+            require(not re.search(r'\b(claude-(fable|opus|sonnet|haiku)-\d|grok-\d|gpt-\d|gemini-\d|composer-\d)|pstack-models\.mdc|inherit-parent-', text), f'{path}: unported model ID')
+            require(not re.search(r'environment: "(cloud|local)"|`readonly: (true|false)`|cloud_base_branch|/add-plugin|docs/harness/', text),
+                    f'{path}: unported Cursor subagent field or install path')
+            require(not re.search(r'\bTask (tool|spawn)\b|\.cursor-plugin/', text), f'{path}: unported Cursor tool or manifest name')
+            if codex:
+                require('generalPurpose' not in text and 'subagent_type' not in text, f'{path}: Cursor subagent type in Codex port')
+            else:
+                require(not re.search(r'subagent_type: "(poteto-agent|comment-sicko|Comment Sicko)"', text), f'{path}: unprefixed plugin agent type')
     for agent in manifest.get('agents', []):
         require((root / agent).is_file(), f'{label}: missing registered agent {agent}')
+    for path in (root / 'agents').glob('*.md'):
+        header = re.match(r'---\n(.*?)\n---\n', path.read_text(), re.S)
+        require(header and not re.search(r'^(model|is_background):', header[1], re.M), f'{path}: Cursor-only agent frontmatter')
+    # Each port has its own manifest and PLATFORM.md; upstream's Agent Plugins manifest and Claude adapter must not leak in.
+    require(not (root / 'plugin.json').exists() and not any((root / 'docs/harness').rglob('*')), f'{label}: upstream-only manifest or adapter copied')
     for path in (root / 'skills').rglob('*.sh'):
         require(path.stat().st_mode & 0o111, f'{path}: shell helper is not executable')
 
@@ -74,13 +87,14 @@ for catalog_path, codex in [('.agents/plugins/marketplace.json', True), ('.claud
         require({'installation', 'authentication'} <= entry['policy'].keys(), 'Codex catalog lacks policies')
         require(bool(entry['category']), 'Codex catalog lacks category')
 
-# Platform-neutral runtime helpers must be identical in both distributions.
-left = PORTS[0] / 'skills/poteto-mode/scripts'
-right = PORTS[1] / 'skills/poteto-mode/scripts'
-for path in left.rglob('*'):
-    if path.is_file() and 'node_modules' not in path.parts:
-        peer = right / path.relative_to(left)
-        require(peer.is_file() and path.read_bytes() == peer.read_bytes(), f'Runtime helper differs: {path.name}')
+# Platform-neutral runtime helpers, such as watch-pr and the statechart compiler, must be identical in both distributions.
+for left in (PORTS[0] / 'skills').glob('*/scripts'):
+    right = PORTS[1] / left.relative_to(PORTS[0])
+    for path in left.rglob('*'):
+        if path.is_file() and 'node_modules' not in path.parts:
+            peer = right / path.relative_to(left)
+            require(peer.is_file() and path.read_bytes() == peer.read_bytes(),
+                    f'Runtime helper differs: {path.relative_to(PORTS[0])}')
 
 if errors:
     print('\n'.join(errors), file=sys.stderr)

@@ -10,10 +10,14 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OVERLAYS = ROOT / 'scripts/pstack'
 PORTS = {'claude': ROOT / 'pstack-claude', 'codex': ROOT / 'plugins/pstack'}
-# Cursor model slugs upstream names as defaults. Longest first so prefixes do not clobber suffixed slugs.
-MODELS = ('claude-fable-5-1-thinking-max', 'claude-opus-5-thinking-xhigh', 'claude-opus-5-5-medium',
-          'claude-opus-5-5-xhigh', 'claude-opus-5-5-max', 'gpt-5.6-sol-max',
+# Cursor model slugs upstream names as defaults. Each maps to inherit-parent.
+MODELS = ('claude-fable-5-1-thinking-max', 'claude-fable-5-2-high', 'claude-opus-5-thinking-xhigh',
+          'claude-opus-5-5-low-fast', 'claude-opus-5-5-medium-fast', 'claude-opus-5-5-high-fast',
+          'claude-opus-5-5-xhigh-fast', 'claude-opus-5-5-medium', 'claude-opus-5-5-xhigh', 'claude-opus-5-5-max',
+          'gemini-4-neon-medium', 'gemini-4-neon-high', 'gemini-4-neon-xhigh', 'gpt-5.6-sol-max',
           'grok-4.7-medium-fast', 'grok-4.7-xhigh-fast', 'grok-4.6-fast-xhigh')
+# A slug only matches whole, so `claude-opus-5-5-xhigh` never rewrites the front of `claude-opus-5-5-xhigh-fast`.
+MODEL_SLUG = re.compile(r'(?<![\w.-])(?:' + '|'.join(map(re.escape, MODELS)) + r')(?![\w-])')
 
 
 def dump(value):
@@ -40,14 +44,19 @@ def adapt(text, rel, platform, skills):
         end = text.index('## Writing the reply', start)
         delegation = '''## Subagents
 
-Read the platform guide for the host's delegation API, concurrency limits, and isolation behavior. Read the model configuration before dispatching; absent a role setting, inherit the parent model and effort. Do not pass pstack's inheritance aliases as model IDs.
+Read the platform guide for the host's delegation API, concurrency limits, and isolation behavior. Read the model configuration before dispatching; absent a role setting, inherit the parent model and effort. Do not pass pstack's inheritance aliases as model IDs. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits and verification read `swarm workers`.
 
-For playbook code delegates and ad-hoc helpers, use the bundled `agents/poteto-agent.md` instructions. In Claude Code the registered type is `pstack:poteto-agent`; in Codex pass its resolved prompt-file path to the child. Routed workflows (`how`, `why`, `interrogate`, `reflect`, `swarm`) supply their own role prompts. The comment reviewer uses `agents/comment-sicko.md` (Claude type `pstack:comment-sicko`).
+For playbook code delegates and ad-hoc helpers, use the bundled `agents/poteto-agent.md` instructions. In Claude Code the registered type is `pstack:poteto-agent`; in Codex pass its resolved prompt-file path to the child. Routed workflows (`interrogate`, `swarm`) supply their own role prompts. The comment reviewer uses `agents/comment-sicko.md` (Claude type `pstack:comment-sicko`). Every kickoff still starts with the `worker.md` line from the Non-negotiables.
 
-Give writers isolated worktrees or disjoint ownership; give investigators explicit read-only scopes. Use file pointers for large context. Review each returned artifact yourself. Prefer independent models only when the host supports the user's configured choices; otherwise vary reviewer lenses and report the limitation. Use supported status/wait tools, not a resume merely to inspect status.
+Match the reasoning level to the job when the host lets a delegate set it: keep the configured level for panels, raise one step for the hardest or subtlest work, and lower it for routine work. If the host rejects a model or effort, never pass it again; fall back to the role's line, then inheritance, and say so.
+
+Give writers isolated worktrees or disjoint ownership; give investigators explicit read-only scopes. Use file pointers for large context. You own every delegate's work: review each returned diff or artifact yourself and write your own summary. Prefer independent models only when the host supports the user's configured choices; otherwise vary reviewer lenses and report the limitation.
+
+Give a fix round, follow-up, retry, or the next queue item to a fresh delegate with the original brief, every later directive, and the prior report and branch. Resume an existing delegate only when the work needs state that lives in it, such as its checkout, uncommitted changes, or a running process. Use supported status/wait tools, not a resume merely to inspect status.
 
 '''
         text = text[:start] + delegation + text[end:]
+    text = text.replace('whether a Task subagent or a Project worker', 'whether a subagent or another delegated worker')
     text = text.replace('configured Cursor Slack actions', 'configured Slack connector actions')
     text = text.replace('each a isolated worker', 'each an isolated worker')
     text = text.replace('At each tick, re-read this playbook from trunk with `git show origin/main:pstack/skills/poteto-mode/playbooks/autopilot-full.md`, then re-read the armed `/goal`.', 'At each tick, re-read this installed playbook and the recorded task objective.')
@@ -62,8 +71,7 @@ Give writers isolated worktrees or disjoint ownership; give investigators explic
 
     text = text.replace('~/.cursor/rules/pstack-models.mdc', config)
     text = text.replace('the `pstack-models.mdc` rule', f'the `{config}` file')
-    for model in MODELS:
-        text = text.replace(model, 'inherit-parent')
+    text = MODEL_SLUG.sub('inherit-parent', text)
     text = text.replace('~/.cursor/skills/', '~/.claude/skills/' if platform == 'claude' else '~/.agents/skills/')
     text = text.replace('.cursor/skills/', '.claude/skills/' if platform == 'claude' else '.agents/skills/')
     text = text.replace('~/.cursor/plugins/', '~/.claude/plugins/' if platform == 'claude' else '~/.codex/plugins/')
@@ -96,19 +104,42 @@ Give writers isolated worktrees or disjoint ownership; give investigators explic
     text = text.replace('on its own cloud VM', 'in its own isolated verification environment')
     text = text.replace('cloud agent\'s status', 'worker\'s status')
     text = text.replace('Spawn all N workers in one message with `subagent_type: generalPurpose`, `environment: "cloud"`, `run_in_background: true`, and the configured model. Use `environment: "local"` only when the worker needs access to something on the user\'s computer.', 'Spawn workers using the platform guide, in waves bounded by available slots. Give each writer an isolated worktree and each reviewer a read-only scope. Use the configured model only when supported.')
-    text = text.replace('Spawn all N workers in one message with `subagent_type: generalPurpose`, `environment: "cloud"`, `run_in_background: true`, and the step 4 model, left unset for `auto` or `inherit-parent`. Use `environment: "local"` only when the worker needs access to something on the user\'s computer.', 'Spawn workers using the platform guide, in waves bounded by available slots, with the step 4 model left unset for `auto` or `inherit-parent`. Give each writer an isolated worktree and each reviewer a read-only scope.')
+    text = re.sub(r'Spawn all N workers in one message with `subagent_type: generalPurpose`, `environment: "cloud"`, `run_in_background: true`, and the step (\d) model, left unset for `auto` or `inherit-parent`\. Use `environment: "local"` only when the worker needs access to something on the user\'s computer\.', r'Spawn workers using the platform guide, in waves bounded by available slots, with the step \1 model left unset for `auto` or `inherit-parent`. Give each writer an isolated worktree and each reviewer a read-only scope.', text)
+    text = text.replace('`subagent_type: generalPurpose` and `readonly: true`', '`subagent_type: generalPurpose`, told to stay read-only and edit no files,')
+    text = text.replace('in agent mode because readonly strips MCP access', 'with the read tools it needs, MCP included')
+    text = text.replace('a cloud-agent URL', 'a remote agent session link')
+    text = text.replace("can start Cursor's own skill for the same job instead", 'can start another installed skill for the same job instead')
+    text = text.replace('Run them as cloud agents, or say', 'Run them in isolated worktrees, or say')
+    text = text.replace('Each tick re-reads this playbook from trunk and fixes drift', 'Each tick re-reads this installed playbook and fixes drift')
+    text = text.replace('A [Cursor Project](https://cursor.com/blog/projects) gives one coordinator agent a persistent thread. The coordinator doesn\'t write code. It directs subagents, which run in the cloud by default, so the work continues when your laptop is closed.', 'In Cursor, a [Cursor Project](https://cursor.com/blog/projects) gives one coordinator agent a persistent thread with cloud subagents. On this host, a long-lived coordinator session plays that role. The coordinator doesn\'t write code. It directs subagents in isolated worktrees, per the [platform guidance](../../PLATFORM.md), and keeps running only while the host session does.')
+    text = text.replace('When a worker must start from a non-default pushed branch, pass `cloud_base_branch`.', 'When a worker must start from a non-default pushed branch, name that branch in its brief and have it check the branch out in its own worktree first.')
+    text = text.replace('1. Install with `/add-plugin pstack` in chat, or from Customize in the sidebar.', '1. Install this port from the `mfts-plugins` marketplace, per the [README](../../README.md).')
+    # Upstream points at its own generated Claude Code tree and adapter; this port's PLATFORM.md plays that role.
+    port = 'Claude Code' if platform == 'claude' else 'Codex'
+    prefix = 'each command takes a `pstack:` prefix, such as `/poteto-mode`' if platform == 'claude' else 'each skill runs as `$<name>`, such as `/poteto-mode`'
+    text = text.replace('pstack is built for Cursor, and it also installs in Claude Code with `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`. There, each command takes a `pstack:` prefix, such as `/pstack:poteto-mode`. The [Claude Code adapter](../../docs/harness/claude-code.md) maps the Cursor names,', f'pstack is built for Cursor. This is its {port} port, and {prefix}. The [platform guide](../../PLATFORM.md) maps the Cursor names,')
+    text = text.replace('Other tools can read the skills, because they use the Agent Skills format. But most workflow skills, including `/poteto-mode`, `/how`, and `/teach`, spawn Cursor subagents, some with per-role models, and Custom Modes and `/loop` are Cursor features, so those parts may not work there.', 'Most workflow skills, including `/poteto-mode`, `/how`, and `/teach`, spawn subagents, some with per-role models, through the host delegation tool described in the platform guide. Custom Modes are a Cursor feature; here, start each new task with `/poteto-mode`.')
     if platform == 'claude':
-        text = text.replace('AskQuestion', 'AskUserQuestion').replace('generalPurpose', 'general-purpose')
+        text = text.replace('AskQuestion', 'AskUserQuestion')
+        text = text.replace('the Task tool', 'the Agent tool').replace('every Task spawn', 'every Agent spawn')
+        text = text.replace('`.cursor-plugin/plugin.json`', '`.claude-plugin/plugin.json`')
+        text = text.replace('`.cursor/worktrees/myrepo/x`', '`.claude/worktrees/x`')
+        text = text.replace('arm `/loop 1h` to audit', 'arm an hourly audit (`/loop 1h` when the host provides it, otherwise the supported scheduler in the platform guide)').replace('generalPurpose', 'general-purpose')
         text = text.replace('- `/loop` and `/create-skill` are Cursor built-ins.', '- `/loop` is a Claude Code built-in when the host exposes it; `/pstack:create-skill` is bundled with this port.')
         text = text.replace('spawn Cursor subagents with per-role models, and Custom Modes and `/loop` are Cursor features, so those parts may not work there.', 'spawn subagents with per-role models through the host delegation tool described in the platform guide. Custom Modes are a Cursor feature; here, start each new task with `/pstack:poteto-mode`.')
         text = text.replace('subagent_type: "poteto-agent"', 'subagent_type: "pstack:poteto-agent"')
         text = text.replace('subagent_type: "Comment Sicko"', 'subagent_type: "pstack:comment-sicko"')
+        text = text.replace('subagent_type: "comment-sicko"', 'subagent_type: "pstack:comment-sicko"')
         text = re.sub(r'^- `readonly`: `(?:true|false)`[^\n]*', '- Scope: read-only investigation; do not modify files or external records.', text, flags=re.M)
         text = text.replace('agent mode (`readonly: false`)', 'with access to the required read tools')
         text = text.replace('`Task`', '`Agent`').replace('Task subagent', 'Agent subagent').replace('Task `model`', 'Agent `model`')
     else:
         text = text.replace('- `/loop` and `/create-skill` are Cursor built-ins.', '- Persistent loops need the host scheduler described in the platform guide; `$create-skill` is bundled with this port.')
         text = text.replace('spawn Cursor subagents with per-role models, and Custom Modes and `/loop` are Cursor features, so those parts may not work there.', 'spawn subagents with per-role models through the host delegation tool described in the platform guide. Custom Modes are a Cursor feature; here, start each new task with `$poteto-mode`.')
+        text = text.replace('the Task tool', 'the subagent tool').replace('every Task spawn', 'every subagent spawn')
+        text = text.replace('`.cursor-plugin/plugin.json`', '`.codex-plugin/plugin.json`')
+        text = text.replace('`.cursor/worktrees/myrepo/x`', 'a host-managed folder such as `$CODEX_HOME/worktrees/`')
+        text = text.replace('arm `/loop 1h` to audit', 'schedule an hourly audit through the supported scheduler in the platform guide')
         text = text.replace('Reviewers return findings in the `Task` response body.', 'Collect reviewer findings from completion messages or the available wait tool; spawning returns an agent handle, not the final report.')
         text = text.replace('Substituting `generalPurpose` skips that read and drifts.', 'Give each general worker this prompt-file path so it reads the mode before acting.')
         text = text.replace('`/loop`', 'the authorized monitoring loop').replace('/loop until', 'Keep working until')
@@ -116,12 +147,14 @@ Give writers isolated worktrees or disjoint ownership; give investigators explic
         text = text.replace('`Task`', '`spawn_agent`').replace('Task subagent', 'subagent').replace('Task `model`', 'the delegation `model`')
         text = text.replace('`subagent_type: "poteto-agent"`', 'the bundled `agents/poteto-agent.md` prompt')
         text = text.replace('`subagent_type: "Comment Sicko"`', 'the bundled `agents/comment-sicko.md` prompt')
+        text = text.replace('`subagent_type: "comment-sicko"`', 'the bundled `agents/comment-sicko.md` prompt')
         text = text.replace('`subagent_type: generalPurpose`', 'a general worker instructed by its role prompt')
         text = re.sub(r'^- `subagent_type`: `generalPurpose`\n', '', text, flags=re.M)
         text = re.sub(r'^- `readonly`: `(?:true|false)`[^\n]*', '- Scope: read-only investigation; do not modify files or external records.', text, flags=re.M)
         text = text.replace('`run_in_background: true`', 'asynchronous spawning through the exposed tool')
         text = text.replace('agent mode (`readonly: false`)', 'with access to the required read tools')
         text = text.replace('(`subagent_type: generalPurpose`)', '(using the exposed subagent tool)')
+        text = text.replace('`generalPurpose`', 'a general worker')
         text = text.replace("Cursor's `/loop` command (a built-in, not a pstack skill)", 'the scheduling mechanism described in the platform guide')
         text = text.replace("Cursor's `/loop`", 'the scheduling mechanism described in the platform guide')
     # Only rewrite known skill invocations, never URL paths or filesystem components.
@@ -152,6 +185,9 @@ def generate(source, platform, commit):
         if not path.is_file() or '.cursor-plugin' in path.parts or 'node_modules' in path.parts:
             continue
         rel = path.relative_to(source)
+        # Each port writes its own host manifest, and PLATFORM.md replaces upstream's Claude Code adapter.
+        if rel.as_posix() == 'plugin.json' or rel.parts[:2] == ('docs', 'harness'):
+            continue
         files[rel] = (path.read_bytes(), path.stat().st_mode & 0o777)
     for overlay in (OVERLAYS / 'common', OVERLAYS / platform):
         for path in overlay.rglob('*'):
@@ -160,7 +196,8 @@ def generate(source, platform, commit):
     for rel, (content, mode) in list(files.items()):
         if rel.as_posix() == 'skills/poteto-mode/scripts/worktree-audit.sh':
             content = re.sub(rb'# Transcripts dir:[^\n]*\nslug=[^\n]*\ntranscripts=[^\n]*', b'# Optional confirmed transcript directory for this project only.\ntranscripts="${PSTACK_TRANSCRIPTS_DIR:-}"', content)
-        if rel.suffix == '.md' and rel.name != 'PLATFORM.md':
+        # Markdown under a skill's scripts/ is runtime data, such as statechart's expected test reports, so it ships verbatim.
+        if rel.suffix == '.md' and rel.name != 'PLATFORM.md' and 'scripts' not in rel.parts:
             text = content.decode().replace('PSTACK_UPSTREAM_VERSION', manifest['version'])
             content = adapt(text, rel, platform, skills).encode()
         files[rel] = (content, mode)
@@ -177,7 +214,8 @@ def generate(source, platform, commit):
         rel = Path(f'agents/{name}.md')
         content, mode = files[rel]
         text = re.sub(r'^name:.*$', f'name: {name}', content.decode(), flags=re.M)
-        text = re.sub(r'^is_background:.*\n', '', text, flags=re.M)
+        # Cursor-only agent fields. A Cursor `model:` slug would reach the host API, so the agent inherits instead.
+        text = re.sub(r'^(?:is_background|model):.*\n', '', text, flags=re.M)
         files[rel] = (text.encode(), mode)
     common = {key: manifest[key] for key in ('name', 'version', 'description', 'author', 'license', 'keywords', 'skills')}
     common.update(repository='https://github.com/mfts/plugins', homepage='https://github.com/mfts/plugins')
@@ -216,6 +254,10 @@ def main():
             changed.append(str((dest / rel).relative_to(ROOT)))
             if not args.check:
                 (dest / rel).unlink()
+                for parent in (dest / rel).parents:
+                    if parent == dest or any(parent.iterdir()):
+                        break
+                    parent.rmdir()
         for rel, (content, mode) in sorted(files.items()):
             path = dest / rel
             if path.exists() and path.read_bytes() == content and path.stat().st_mode & 0o777 == mode:
