@@ -1,13 +1,13 @@
 {
 	"$schema": "https://json.schemastore.org/claude-code-marketplace.json",
-	"name": "mfts-plugins",
+	"name": "mftstack",
 	"description": "mfts' Claude Code plugin marketplace.",
 	"owner": {
 		"name": "mfts"
 	},
 	"metadata": {
 		"description": "mfts' Claude Code plugin marketplace.",
-		"version": "0.1.0"
+		"version": "0.2.0"
 	},
 	"plugins": [
 		{
@@ -45,6 +45,23 @@
 				"maintainability",
 				"subagents"
 			]
+		},
+		{
+			"name": "tstack",
+			"source": "./plugins/tstack",
+			"description": "Catch up on old work, modernize or take over a branch, file a pull request, and follow it through review and CI.",
+			"author": {
+				"name": "Theo Browne"
+			},
+			"homepage": "https://github.com/mfts/plugins/tree/main/plugins/tstack",
+			"keywords": [
+				"tstack",
+				"catch-up",
+				"pull-requests",
+				"review",
+				"git"
+			],
+			"category": "developer-tools"
 		}
 	]
 }

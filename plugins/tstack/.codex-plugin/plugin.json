@@ -1,0 +1,35 @@
+{
+  "name": "tstack",
+  "version": "0.1.0",
+  "description": "Catch up on old work, modernize or take over a branch, file a pull request, and follow it through review and CI.",
+  "author": {
+    "name": "Theo Browne"
+  },
+  "homepage": "https://github.com/mfts/plugins/tree/main/plugins/tstack",
+  "keywords": [
+    "tstack",
+    "catch-up",
+    "pull-requests",
+    "review",
+    "git"
+  ],
+  "license": "MIT",
+  "skills": "./skills/",
+  "repository": "https://github.com/mfts/plugins",
+  "interface": {
+    "displayName": "tstack",
+    "shortDescription": "Resume old work and follow PRs through review",
+    "longDescription": "Catch up on old work, modernize or take over a branch, file a pull request, and follow it through review and CI.",
+    "developerName": "Theo Browne, port by mfts",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/mfts/plugins/tree/main/plugins/tstack",
+    "defaultPrompt": [
+      "Use $catch-up to check whether this work is still needed.",
+      "Use $modernize to reassess this PR against its current base."
+    ]
+  }
+}

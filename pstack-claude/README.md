@@ -8,17 +8,17 @@ Updated from **0.11.14 to 0.15.51**. The exact source commit is recorded in [UPS
 
 ```bash
 claude plugin marketplace add mfts/plugins
-claude plugin install pstack@mfts-plugins
+claude plugin install pstack@mftstack
 ```
 
 For an existing installation, after these changes are published:
 
 ```bash
-claude plugin marketplace update mfts-plugins
-claude plugin update pstack@mfts-plugins
+claude plugin marketplace update mftstack
+claude plugin update pstack@mftstack
 ```
 
-Claude Code leaves auto-update off for third-party marketplaces, so run the update yourself (or `/plugin marketplace update mfts-plugins` in a session) after each release. To test this checkout before publication, register its absolute path instead of `mfts/plugins`. Restart Claude Code after installation or update.
+Claude Code leaves auto-update off for third-party marketplaces, so run the update yourself (or `/plugin marketplace update mftstack` in a session) after each release. To test this checkout before publication, register its absolute path instead of `mfts/plugins`. Restart Claude Code after installation or update.
 
 ## Use
 
