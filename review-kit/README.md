@@ -32,15 +32,15 @@ If the plugin's agent type is not available on a host, the skill falls back to p
 Local, from this checkout:
 
 ```bash
-claude plugin marketplace add /absolute/path/to/mfts-plugins
-claude plugin install review-kit@mfts-plugins
+claude plugin marketplace add /absolute/path/to/plugins
+claude plugin install review-kit@mftstack
 ```
 
 From GitHub, which also works in remote and cloud sessions:
 
 ```bash
 claude plugin marketplace add mfts/plugins
-claude plugin install review-kit@mfts-plugins
+claude plugin install review-kit@mftstack
 ```
 
 To make the plugin available in every session of a repository, including remote sessions started from claude.ai, commit this to the repository's `.claude/settings.json`:
@@ -48,12 +48,12 @@ To make the plugin available in every session of a repository, including remote 
 ```json
 {
   "extraKnownMarketplaces": {
-    "mfts-plugins": {
+    "mftstack": {
       "source": { "source": "github", "repo": "mfts/plugins" }
     }
   },
   "enabledPlugins": {
-    "review-kit@mfts-plugins": true
+    "review-kit@mftstack": true
   }
 }
 ```

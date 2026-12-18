@@ -1,7 +1,7 @@
 {
-  "name": "mfts-plugins",
+  "name": "mftstack",
   "interface": {
-    "displayName": "Mfts Plugins"
+    "displayName": "mftstack"
   },
   "plugins": [
     {
@@ -9,6 +9,18 @@
       "source": {
         "source": "local",
         "path": "./plugins/pstack"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "tstack",
+      "source": {
+        "source": "local",
+        "path": "./plugins/tstack"
       },
       "policy": {
         "installation": "AVAILABLE",

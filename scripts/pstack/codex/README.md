@@ -10,7 +10,7 @@ From a local checkout of this repository:
 
 ```bash
 codex plugin marketplace add /absolute/path/to/plugins
-codex plugin add pstack@mfts-plugins
+codex plugin add pstack@mftstack
 ```
 
 After these changes are published, the repository can also be added with `codex plugin marketplace add mfts/plugins`. Open a new task after installation so it discovers the skills.
