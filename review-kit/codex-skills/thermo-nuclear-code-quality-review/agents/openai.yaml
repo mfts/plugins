@@ -1,0 +1,6 @@
+interface:
+  display_name: "Thermo-Nuclear Code Quality Review"
+  short_description: "Audit maintainability and unnecessary complexity"
+  default_prompt: "Use $thermo-nuclear-code-quality-review on this branch."
+policy:
+  allow_implicit_invocation: false

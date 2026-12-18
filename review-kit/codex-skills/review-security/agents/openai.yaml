@@ -1,0 +1,6 @@
+interface:
+  display_name: "Security Review"
+  short_description: "Check a diff for security regressions"
+  default_prompt: "Use $review-security to review my uncommitted changes."
+policy:
+  allow_implicit_invocation: false

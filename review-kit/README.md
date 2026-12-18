@@ -1,11 +1,11 @@
 # review-kit
 
-Two strict code reviews for Claude Code, each run by a read-only reviewer subagent and driven to completion by a task ledger.
+Two explicit review commands for Codex and Claude Code. Both hosts use the same reviewer rubrics.
 
-| Skill | Agent | What it does |
+| Codex | Claude Code | Review |
 | --- | --- | --- |
-| `/review-kit:review-security` | `review-kit:security-review` | Finds concrete, reachable vulnerabilities introduced by the diff. Reports a severity table. |
-| `/review-kit:thermo-nuclear-code-quality-review` | `review-kit:thermo-nuclear-code-quality-review` | Harsh maintainability audit: code-judo simplifications, the 1k-line rule, spaghetti growth, boundary and type cleanliness. Ends with an approve or changes-requested verdict. |
+| `$review-kit:review-security` | `/review-kit:review-security` | Checks the diff for security regressions and reports verified findings by severity. |
+| `$review-kit:thermo-nuclear-code-quality-review` | `/review-kit:thermo-nuclear-code-quality-review` | Reviews maintainability, including branching, file growth and type boundaries. Ends with a verdict and blockers. |
 
 Both skills take the same arguments:
 
@@ -15,28 +15,30 @@ Both skills take the same arguments:
 
 - No arguments reviews the current branch against the merge-base with the default branch, including committed, staged, and unstaged changes.
 - `uncommitted` reviews only the working tree.
-- A PR or branch is checked out first. If the checkout is blocked, the skill asks before stashing.
+- A PR or branch is reviewed in a matching checkout. The skill preserves local work and asks before stashing.
 - `--fix` applies the findings and re-runs the review, up to three rounds, until it is clean. Nothing is committed.
 
 ## How a run proceeds
 
-1. The skill opens a task ledger (one task per step) with the host's task tools, so the run cannot silently stop halfway.
-2. It launches exactly one reviewer subagent with the repository path and diff mode. The subagent computes the diff itself and has only `Bash`, `Read`, `Grep`, and `Glob`, so it cannot edit files.
+1. The skill tracks target selection, review, verification and reporting.
+2. One reviewer per pass gathers its own diff. Claude Code uses the registered agent. Codex passes the [reviewer instructions](agents/) to a read-only delegate when supported. Both can follow the same rubric inline when delegation is unavailable.
 3. The parent verifies each finding against the code before reporting it.
-4. With `--fix`, the parent applies the fixes, runs cheap tests, and re-reviews.
-
-If the plugin's agent type is not available on a host, the skill falls back to performing the review inline from the agent definition in `agents/`.
+4. With `--fix`, the parent applies the fixes, runs relevant checks and repeats the review.
 
 ## Install
 
-Local, from this checkout:
+For a local install, substitute this checkout's absolute path for `mfts/plugins` below.
+
+### Codex
 
 ```bash
-claude plugin marketplace add /absolute/path/to/plugins
-claude plugin install review-kit@mftstack
+codex plugin marketplace add mfts/plugins
+codex plugin add review-kit@mftstack
 ```
 
-From GitHub, which also works in remote and cloud sessions:
+If you already have the Git marketplace, refresh it with `codex plugin marketplace upgrade mftstack` before adding the plugin. Start a new task, then try `$review-kit:review-security uncommitted` or `$review-kit:thermo-nuclear-code-quality-review --base main`.
+
+### Claude Code
 
 ```bash
 claude plugin marketplace add mfts/plugins
@@ -62,4 +64,4 @@ Restart Claude Code and run `/review-kit:review-security` or `/review-kit:thermo
 
 ## Origin
 
-Ported from Cursor skills. In Cursor the security skill relied on the built-in `security-review` subagent and the quality skill on a parent that pre-collected the diff. Here both reviewers are plugin agents that gather their own input.
+Ported from Cursor skills. In Cursor the security skill relied on the built-in `security-review` subagent and the quality skill on a parent that pre-collected the diff. Both hosts now use the same Markdown rubrics to gather and assess the diff.
