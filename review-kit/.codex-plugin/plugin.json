@@ -1,0 +1,34 @@
+{
+  "name": "review-kit",
+  "version": "0.1.0",
+  "description": "Security review and thermo-nuclear code quality review for a branch or working tree. Read-only reviewer subagents, a task ledger that runs to completion, and an optional fix-and-re-review loop.",
+  "author": {
+    "name": "mfts"
+  },
+  "license": "MIT",
+  "keywords": [
+    "review",
+    "security",
+    "code-quality",
+    "maintainability",
+    "subagents"
+  ],
+  "skills": "./codex-skills/",
+  "repository": "https://github.com/mfts/plugins",
+  "homepage": "https://github.com/mfts/plugins",
+  "interface": {
+    "displayName": "Review Kit",
+    "shortDescription": "Security and quality reviews",
+    "longDescription": "Security review and thermo-nuclear code quality review for a branch or working tree. Read-only reviewer subagents, a task ledger that runs to completion, and an optional fix-and-re-review loop.",
+    "developerName": "mfts",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Use $review-kit:review-security to review my uncommitted changes.",
+      "Use $review-kit:thermo-nuclear-code-quality-review to review this branch."
+    ]
+  }
+}

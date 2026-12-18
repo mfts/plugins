@@ -7,11 +7,11 @@ mfts' plugin marketplace for Claude Code and Codex.
 | pstack | Codex | [plugins/pstack](plugins/pstack/) | [.agents/plugins/marketplace.json](.agents/plugins/marketplace.json) |
 | pstack | Claude Code | [pstack-claude](pstack-claude/) | [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) |
 | tstack | Codex and Claude Code | [plugins/tstack](plugins/tstack/) | [Codex](.agents/plugins/marketplace.json) · [Claude Code](.claude-plugin/marketplace.json) |
-| review-kit | Claude Code | [review-kit](review-kit/) | [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) |
+| review-kit | Codex and Claude Code | [review-kit](review-kit/) | [Codex](.agents/plugins/marketplace.json) · [Claude Code](.claude-plugin/marketplace.json) |
 
 pstack is ported from [Lauren Tan's pstack](https://github.com/cursor/plugins/tree/main/pstack). Both ports track upstream **0.15.51** and preserve its MIT license.
 
-review-kit ships `/review-kit:review-security` and `/review-kit:thermo-nuclear-code-quality-review`, two reviewer subagents with a task ledger and an optional `--fix` loop. See its [README](review-kit/README.md) for arguments and remote-session setup.
+review-kit provides security and maintainability reviews with an optional `--fix` loop. See its [README](review-kit/README.md) for commands, arguments and remote-session setup.
 
 ## Install
 
@@ -25,9 +25,10 @@ If you used the previous ID, remove the old marketplace registration, add the so
 codex plugin marketplace add mfts/plugins
 codex plugin add tstack@mftstack
 codex plugin add pstack@mftstack
+codex plugin add review-kit@mftstack
 ```
 
-Start a new task and invoke `$catch-up`, `$setup-pstack` or `$poteto-mode`. Packaging follows the [official OpenAI plugin documentation](https://developers.openai.com/plugins/build/plugins).
+Start a new task and invoke `$catch-up`, `$setup-pstack`, `$poteto-mode` or `$review-kit:review-security`. Packaging follows the [official OpenAI plugin documentation](https://developers.openai.com/plugins/build/plugins).
 
 ### Claude Code
 
